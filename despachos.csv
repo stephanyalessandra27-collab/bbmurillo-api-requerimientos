@@ -1,52 +1,13 @@
-import csv
-import os
-from datetime import datetime
-
-from flask import Flask, jsonify
-
-app = Flask(__name__)
-
-FORMATO = "%Y-%m-%d %H:%M"
-RUTA_CSV = os.path.join(os.path.dirname(__file__), "despachos.csv")
-
-
-def plazo_horas():
-    """Lee el plazo desde la variable de entorno (por defecto, 48 horas)."""
-    return float(os.environ.get("PLAZO_HORAS", "48"))
-
-
-def leer_despachos():
-    with open(RUTA_CSV, newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
-
-
-@app.route("/salud")
-def salud():
-    return jsonify({"estado": "ok"})
-
-
-@app.route("/indicadores")
-def indicadores():
-    plazo = plazo_horas()
-    evaluados = 0
-    a_tiempo = 0
-    for fila in leer_despachos():
-        if fila["estado"] != "despachado":
-            continue  # los pendientes aún no tienen fecha de salida
-        aprobado = datetime.strptime(fila["fecha_aprobacion"], FORMATO)
-        salida = datetime.strptime(fila["fecha_salida"], FORMATO)
-        horas = (salida - aprobado).total_seconds() / 3600
-        evaluados += 1
-        if horas <= plazo:
-            a_tiempo += 1
-    cumplimiento = round(a_tiempo / evaluados * 100, 1) if evaluados else 0.0
-    return jsonify({
-        "plazo_horas": plazo,
-        "evaluados": evaluados,
-        "a_tiempo": a_tiempo,
-        "cumplimiento_pct": cumplimiento,
-    })
-
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
+codigo,obra,material,fecha_aprobacion,fecha_salida,estado
+RQ-0101,2606,Cemento,2026-09-03 08:00,2026-09-03 14:00,despachado
+RQ-0102,2607,Fierro corrugado,2026-09-05 08:00,2026-09-05 18:00,despachado
+RQ-0103,2608,Arena gruesa,2026-09-07 08:00,2026-09-08 04:00,despachado
+RQ-0104,2609,Agregado,2026-09-09 08:00,2026-09-10 08:00,despachado
+RQ-0105,2606,Ladrillo,2026-09-11 08:00,2026-09-12 14:00,despachado
+RQ-0106,2607,Alambre,2026-09-13 08:00,2026-09-15 00:00,despachado
+RQ-0107,2608,Madera,2026-09-15 08:00,2026-09-17 08:00,despachado
+RQ-0108,2609,Tubería PVC,2026-09-17 08:00,2026-09-19 12:00,despachado
+RQ-0109,2606,Cemento,2026-09-19 08:00,2026-09-22 08:00,despachado
+RQ-0110,2607,Fierro corrugado,2026-09-21 08:00,2026-09-25 02:00,despachado
+RQ-0111,2608,Agregado,2026-09-25 09:00,,pendiente
+RQ-0112,2609,Cemento,2026-09-26 10:30,,pendiente
